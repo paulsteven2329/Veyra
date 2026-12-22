@@ -135,11 +135,7 @@ class _SocialPageState extends State<SocialPage> {
     blocked = ids(5, 'user_id');
     people = result[0];
     alerts = result[6];
-    var query = db
-        .from('posts')
-        .select(
-          '*,post_likes(count),post_media(path),quoted:posts!posts_quote_id_fkey(id,body,author_id)',
-        );
+    var query = db.from('posts').select('*,post_likes(count),post_media(path)');
     if (cursor != null) {
       final parts = cursor!.split('|');
       query = query.or(
@@ -149,9 +145,7 @@ class _SocialPageState extends State<SocialPage> {
     if (thread != null) {
       final current = await db
           .from('posts')
-          .select(
-            '*,post_likes(count),post_media(path),quoted:posts!posts_quote_id_fkey(id,body,author_id)',
-          )
+          .select('*,post_likes(count),post_media(path)')
           .eq('id', thread!['id'])
           .maybeSingle();
       if (current == null) {
@@ -159,7 +153,8 @@ class _SocialPageState extends State<SocialPage> {
         parent = null;
         quote = null;
       } else {
-        thread = current;
+        thread = Map<String, dynamic>.from(current);
+        await _loadQuotedPosts([thread!]);
       }
     }
     if (thread != null) {
@@ -185,10 +180,14 @@ class _SocialPageState extends State<SocialPage> {
         search.text.trim().isNotEmpty) {
       query = query.ilike('body', '%${search.text.trim()}%');
     }
-    final rows = await query
-        .order('created_at', ascending: false)
-        .order('id', ascending: false)
-        .limit(30);
+    final rows =
+        (await query
+                .order('created_at', ascending: false)
+                .order('id', ascending: false)
+                .limit(30))
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+    await _loadQuotedPosts(rows);
     for (final row in rows) {
       for (final media in row['post_media'] as List? ?? []) {
         final path = media['path'] as String;
@@ -219,6 +218,29 @@ class _SocialPageState extends State<SocialPage> {
         cursor = '${rows.last['created_at']}|${rows.last['id']}';
       }
     });
+  }
+
+  // Fetch quoted posts separately. A PostgREST self-join requires a specific
+  // self-referencing FK name to be present in the live schema cache; older
+  // installs may not have it, which otherwise breaks the entire feed query.
+  Future<void> _loadQuotedPosts(List<Map<String, dynamic>> rows) async {
+    final ids = rows
+        .map((row) => row['quote_id'])
+        .whereType<String>()
+        .toSet()
+        .toList();
+    if (ids.isEmpty) return;
+    final quotedRows = await db
+        .from('posts')
+        .select('id,body,author_id')
+        .inFilter('id', ids);
+    final byId = {
+      for (final quoted in quotedRows) quoted['id'] as String: quoted,
+    };
+    for (final row in rows) {
+      final id = row['quote_id'];
+      if (id is String) row['quoted'] = byId[id];
+    }
   }
 
   String name(String id) =>
