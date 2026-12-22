@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -682,6 +683,13 @@ class _SocialPageState extends State<SocialPage> {
                               tooltip: 'Profile menu',
                               onPressed: widget.onProfile,
                               icon: const Icon(LucideIcons.userRound),
+                            ),
+                          if (page == 'home')
+                            IconButton(
+                              tooltip: 'Notifications',
+                              onPressed: () =>
+                                  GoRouter.of(context).go('/notifications'),
+                              icon: const Icon(LucideIcons.bell),
                             ),
                           IconButton(
                             tooltip: 'Refresh',

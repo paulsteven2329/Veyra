@@ -125,41 +125,22 @@ class _RoomListState extends ConsumerState<RoomList> {
                   ),
                   if (!widget.archive)
                     AppIconButton(
-                      LucideIcons.userRound,
-                      'Profile menu',
-                      () => c.go('/settings'),
-                    ),
-                  if (!widget.archive && ref.watch(liveProvider) != null)
+                      LucideIcons.userRoundPlus,
+                      'Connect with people',
+                      () => c.push('/chats/new'),
+                    )
+                  else
                     AppIconButton(
-                      LucideIcons.users,
-                      'Manage connections',
-                      () => c.push('/chats/new?filter=connected'),
+                      LucideIcons.chevronLeft,
+                      'Return to chats',
+                      () => c.go('/chats'),
                     ),
-                  if (!widget.archive && ref.watch(liveProvider) == null)
+                  if (ref.watch(liveProvider) == null && !widget.archive)
                     AppIconButton(
                       LucideIcons.archive,
                       'Archived chats',
                       () => c.go('/chats?archive=1'),
                     ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: resolve(c, blue).withValues(alpha: .10),
-                    ),
-                    child: AppIconButton(
-                      widget.archive
-                          ? LucideIcons.chevronLeft
-                          : LucideIcons.userRoundPlus,
-                      widget.archive
-                          ? 'Return to chats'
-                          : ref.watch(liveProvider) == null
-                          ? 'New chat'
-                          : 'People',
-                      () => widget.archive
-                          ? c.go('/chats')
-                          : c.push('/chats/new'),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -459,7 +440,7 @@ class _NewChatState extends ConsumerState<NewChatScreen> {
     if (live != null) {
       return AppPageScaffold(
         navigationBar: AppTopBar(
-          title: Text(widget.connected ? 'Manage connections' : 'People'),
+          title: Text(widget.connected ? 'Connections' : 'Connect'),
         ),
         child: SafeArea(
           child: Column(

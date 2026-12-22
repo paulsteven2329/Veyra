@@ -181,8 +181,7 @@ void main() {
           await tester.tap(find.bySemanticsLabel('Back to chats').first);
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.bySemanticsLabel('Profile menu').first);
-        await tester.pumpAndSettle();
+        await visit('Profile');
         await capture('profile');
         expect(find.text('You'), findsOneWidget);
         await visit('All');
@@ -190,8 +189,10 @@ void main() {
         await visit('Tree');
         await visit('Home');
         expect(find.text('Sign in to join Veyra.'), findsOneWidget);
-        await visit('Explore');
-        await visit('Notifications');
+        await visit('Create');
+        await visit('Home');
+        expect(find.text('Explore'), findsNothing);
+        expect(find.text('Notifications'), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

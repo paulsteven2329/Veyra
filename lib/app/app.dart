@@ -311,8 +311,8 @@ class _SplashState extends ConsumerState<SplashScreen> {
       backgroundColor: Palette.night,
       child: Center(
         child: TweenAnimationBuilder<double>(
-          duration: Motion.of(c, Motion.page),
-          curve: Curves.easeOutCubic,
+          duration: Motion.of(c, const Duration(milliseconds: 1450)),
+          curve: Curves.easeInOutCubic,
           tween: Tween(begin: 0, end: 1),
           onEnd: () =>
               WidgetsBinding.instance.addPostFrameCallback((_) => finish()),
@@ -327,11 +327,45 @@ class _SplashState extends ConsumerState<SplashScreen> {
                 ),
               ],
             ),
-            child: const BrandMark(size: 88),
+            child: SizedBox(
+              width: 168,
+              height: 168,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (var ring = 0; ring < 3; ring++)
+                    Container(
+                      width: 104 + ring * 24,
+                      height: 104 + ring * 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Palette.mint.withValues(
+                            alpha: .34 - ring * .08,
+                          ),
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  const Positioned(
+                    bottom: 13,
+                    child: VeyraWave(
+                      width: 96,
+                      active: true,
+                      color: Palette.mint,
+                    ),
+                  ),
+                  const BrandMark(size: 82),
+                ],
+              ),
+            ),
           ),
           builder: (_, v, mark) => Opacity(
             opacity: v,
-            child: Transform.scale(scale: .84 + .16 * v, child: mark),
+            child: Transform.scale(
+              scale: .72 + .28 * v,
+              child: Transform.rotate(angle: (1 - v) * -.10, child: mark),
+            ),
           ),
         ),
       ),
@@ -343,28 +377,12 @@ class AppTabBar extends ConsumerWidget {
   const AppTabBar(this.shell, {this.conversation = false, super.key});
   final bool conversation;
   final StatefulNavigationShell shell;
-  static const labels = [
-    'Home',
-    'Explore',
-    'Create',
-    'Chats',
-    'Notifications',
-    'Profile',
-  ];
-  static const paths = [
-    '/home',
-    '/explore',
-    '/create',
-    '/chats',
-    '/notifications',
-    '/settings',
-  ];
+  static const labels = ['Home', 'Create', 'Chats', 'Profile'];
+  static const paths = ['/home', '/create', '/chats', '/settings'];
   static const icons = [
     LucideIcons.house,
-    LucideIcons.search,
     LucideIcons.squarePen,
     LucideIcons.messagesSquare,
-    LucideIcons.bell,
     LucideIcons.userRound,
   ];
   @override
@@ -372,17 +390,13 @@ class AppTabBar extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(c).width >= Metrics.tablet;
     final path = GoRouterState.of(c).uri.path;
     final selected = path.startsWith('/chats') || path == '/spaces'
-        ? 3
+        ? 2
         : path.startsWith('/settings') ||
               path == '/profile' ||
               path == '/bookmarks'
-        ? 5
-        : path == '/explore'
-        ? 1
+        ? 3
         : path == '/create'
-        ? 2
-        : path == '/notifications'
-        ? 4
+        ? 1
         : 0;
     final muted = ref.watch(muteProvider).value ?? {};
     final badge = ref.watch(settingsProvider.select((s) => s.notifications))
@@ -390,7 +404,7 @@ class AppTabBar extends ConsumerWidget {
               .where((r) => !r.archived && !r.muted && !muted.contains(r.id))
               .fold<int>(0, (n, r) => n + r.unread)
         : 0;
-    Widget destinationIcon(int i) => i == 3 && badge > 0
+    Widget destinationIcon(int i) => i == 2 && badge > 0
         ? Badge.count(count: badge, child: Icon(icons[i]))
         : Icon(icons[i]);
     Widget tab(int i) {
@@ -520,24 +534,30 @@ class AppTabBar extends ConsumerWidget {
       );
     }
     if (!isApplePlatform) {
-      return Scaffold(
-        body: shell,
-        resizeToAvoidBottomInset: false,
-        bottomNavigationBar: hideTabs
-            ? null
-            : NavigationBar(
-                animationDuration: Motion.of(c, Motion.standard),
-                selectedIndex: selected == 5 ? 0 : selected,
-                onDestinationSelected: (i) => c.go(paths[i]),
-                destinations: [
-                  for (var i = 0; i < 5; i++)
-                    NavigationDestination(
-                      icon: destinationIcon(i),
-                      selectedIcon: destinationIcon(i),
-                      label: labels[i],
-                    ),
-                ],
-              ),
+      return PopScope(
+        canPop: c.canPop() || path == '/home',
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !c.canPop() && path != '/home') c.go('/home');
+        },
+        child: Scaffold(
+          body: shell,
+          resizeToAvoidBottomInset: false,
+          bottomNavigationBar: hideTabs
+              ? null
+              : NavigationBar(
+                  animationDuration: Motion.of(c, Motion.standard),
+                  selectedIndex: selected,
+                  onDestinationSelected: (i) => c.go(paths[i]),
+                  destinations: [
+                    for (var i = 0; i < labels.length; i++)
+                      NavigationDestination(
+                        icon: destinationIcon(i),
+                        selectedIcon: destinationIcon(i),
+                        label: labels[i],
+                      ),
+                  ],
+                ),
+        ),
       );
     }
     return Column(
@@ -554,7 +574,10 @@ class AppTabBar extends ConsumerWidget {
             child: SafeArea(
               top: false,
               child: Row(
-                children: [for (var i = 0; i < 5; i++) Expanded(child: tab(i))],
+                children: [
+                  for (var i = 0; i < labels.length; i++)
+                    Expanded(child: tab(i)),
+                ],
               ),
             ),
           ),
